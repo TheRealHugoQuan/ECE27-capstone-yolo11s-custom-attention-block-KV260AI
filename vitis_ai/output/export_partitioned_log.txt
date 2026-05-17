@@ -1,0 +1,26 @@
+No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+
+[0;32m[VAIQ_NOTE]: Loading NNDCT kernels...[0m
+
+[0;32m[VAIQ_NOTE]: OS and CPU information:
+               system --- Linux
+                 node --- 24d48e7c18f8
+              release --- 6.6.87.2-microsoft-standard-WSL2
+              version --- #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025
+              machine --- x86_64
+            processor --- x86_64[0m
+Loading model...
+
+Creating quantizer in test mode...
+
+[0;32m[VAIQ_NOTE]: Tools version information:
+                  GCC --- GCC 7.5.0
+               python --- 3.8.6
+              pytorch --- 1.13.1
+        vai_q_pytorch --- 3.5.0+60df3f1+torch1.13.1[0m
+
+[0;32m[VAIQ_NOTE]: Quant config file is empty, use default quant configuration[0m
+
+[0;32m[VAIQ_NOTE]: Quantization test process start up...[0m
+
+[0;31m[VAIQ_ERROR][QUANTIZER_TORCH_BIAS_CORRECTION]: Bias correction result file does not exist. Please check calibration with bias correction is done or not.[0m

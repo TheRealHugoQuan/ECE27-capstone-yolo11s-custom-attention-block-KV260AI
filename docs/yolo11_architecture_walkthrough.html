@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YOLO11 Architecture Walkthrough</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#ffffff;color:#2C2C2A;padding:20px}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-size:22px;font-weight:600;color:#1F4E79;margin-bottom:6px}
+.subtitle{font-size:14px;color:#666;margin-bottom:18px}
+.top-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tab{padding:6px 14px;border-radius:20px;font-size:13px;cursor:pointer;border:1.5px solid #ccc;color:#666;background:transparent;transition:all .15s;white-space:nowrap;font-family:inherit}
+.tab.on{border-color:transparent;color:#fff;font-weight:500}
+.tab.t-gray.on{background:#5F5E5A}
+.tab.t-blue.on{background:#185FA5}
+.tab.t-purple.on{background:#534AB7}
+.tab.t-teal.on{background:#0F6E56}
+.main{display:flex;gap:14px;align-items:flex-start}
+.diagram{flex:0 0 auto;width:260px}
+.panel{flex:1;border:1px solid #e0e0e0;border-radius:12px;overflow:hidden;min-height:360px}
+.panel-head{padding:12px 16px;background:#f7f7f7;border-bottom:1px solid #e0e0e0}
+.panel-tag{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.panel-title{font-size:16px;font-weight:600;color:#1a1a1a}
+.panel-body{padding:16px;font-size:14px;line-height:1.75;color:#2C2C2A}
+.panel-body p{margin-bottom:10px}
+.panel-body p:last-child{margin-bottom:0}
+.panel-body strong{font-weight:600}
+.analogy{border-radius:8px;padding:10px 14px;font-size:13px;line-height:1.6;margin-top:12px}
+.analogy-gray{background:#F1EFE8;color:#2C2C2A}
+.analogy-blue{background:#E6F1FB;color:#042C53}
+.analogy-purple{background:#EEEDFE;color:#26215C}
+.analogy-teal{background:#E1F5EE;color:#04342C}
+.io-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.io-box{border-radius:8px;padding:6px 12px;font-size:12px;font-family:monospace}
+.io-in{background:#F1EFE8;color:#2C2C2A;border:1px solid #D3D1C7}
+.io-out{background:#E6F1FB;color:#042C53;border:1px solid #B5D4F4}
+.your-part{background:#EAF3DE;border:1px solid #97C459;border-radius:8px;padding:10px 14px;font-size:13px;color:#1E5631;margin-top:12px;line-height:1.6}
+svg .layer{cursor:pointer}
+svg .layer:hover rect{opacity:0.85}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>YOLO11 Architecture Walkthrough</h1>
+  <p class="subtitle">Click each tab or layer in the diagram to understand what every part does — and why C2PSA is your FPGA hardware target.</p>
+
+  <div class="top-bar">
+    <button class="tab t-gray on" onclick="selectSection('backbone')">Backbone</button>
+    <button class="tab t-blue" onclick="selectSection('neck')">Neck</button>
+    <button class="tab t-purple" onclick="selectSection('c2psa')">C2PSA (your target)</button>
+    <button class="tab t-teal" onclick="selectSection('head')">Head</button>
+  </div>
+
+  <div class="main">
+    <div class="diagram">
+      <svg width="260" viewBox="0 0 260 620" role="img">
+        <title>YOLO11 architecture layers</title>
+        <desc>Diagram showing all YOLO11 layers from input image to detection output</desc>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="#aaa" stroke-width="1.5" stroke-linecap="round"/>
+          </marker>
+        </defs>
+
+        <text x="130" y="16" text-anchor="middle" style="font-size:11px;fill:#999;font-family:system-ui,sans-serif">640×640 image in</text>
+        <line x1="130" y1="20" x2="130" y2="32" stroke="#ccc" stroke-width="1" marker-end="url(#arr)"/>
+
+        <g class="layer" id="l0" onclick="selectLayer(0)"><rect x="30" y="32" width="200" height="30" rx="6" fill="#D3D1C7" stroke="#888780" stroke-width="0.5"/><text x="130" y="47" text-anchor="middle" dominant-baseline="central" style="font-size:12px;fill:#2C2C2A;font-family:system-ui,sans-serif;font-weight:500">Layer 0 — Conv</text></g>
+        <line x1="130" y1="62" x2="130" y2="70" stroke="#ccc" stroke-width="0.5"/>
+        <g class="layer" id="l1" onclick="selectLayer(1)"><rect x="30" y="70" width="200" height="30" rx="6" fill="#D3D1C7" stroke="#888780" stroke-width="0.5"/><text x="130" y="85" text-anchor="middle" dominant-baseline="central" style="font-size:12px;fill:#2C2C2A;font-family:system-ui,sans-serif;font-weight:500">Layer 1 — Conv</text></g>
+        <line x1="130" y1="100" x2="130" y2="108" stroke="#ccc" stroke-width="0.5"/>
+        <g class="layer" id="l2" onclick="selectLayer(2)"><rect x="30" y="108" width="200" height="30" rx="6" fill="#D3D1C7" stroke="#888780" stroke-width="0.5"/><text x="130" y="123" text-anchor="middle" dominant-baseline="central" style="font-size:12px;fill:#2C2C2A;font-family:system-ui,sans-serif;font-weight:500">Layer 2 — C3k2</text></g>
+        <line x1="130" y1="138" x2="130" y2="146" stroke="#ccc" stroke-width="0.5"/>
+        <g class="layer" id="l3" onclick="selectLayer(3)"><rect x="30" y="146" width="200" height="30" rx="6" fill="#D3D1C7" stroke="#888780" stroke-width="0.5"/><text x="130" y="161" text-anchor="middle" dominant-baseline="central" style="font-size:12px;fill:#2C2C2A;font-family:system-ui,sans-serif;font-weight:500">Layer 3 — Conv</text></g>
+        <line x1="130" y1="176" x2="130" y2="184" stroke="#ccc" stroke-width="0.5"/>
+        <g class="layer" id="l4" onclick="selectLayer(4)"><rect x="30" y="184" width="200" height="30" rx="6" fill="#D3D1C7" stroke="#888780" stroke-width="0.5"/><text x="130" y="199" text-anchor="middle" dominant-baseline="central" style="font-size:12px;fill:#2C2C2A;font-family:system-ui,sans-serif;font-weight:500">Layer 4 — C3k2</text></g>
+        <line x1="130" y1="214" x2="130" y2="222" stroke="#ccc" stroke-width="0.5"/>
+        <g class="layer" id="l5" onclick="selectLayer(5)"><rect x="30" y="222" width="200" height="30" rx="6" fill="#D3D1C7" stroke="#888780" stroke-width="0.5"/><text x="130" y="237" text-anchor="middle" dominant-baseline="central" style="font-size:12px;fill:#2C2C2A;font-family:system-ui,sans-serif;font-weight:500">Layer 5 — Conv</text></g>
+        <line x1="130" y1="252" x2="130" y2="260" stroke="#ccc" stroke-width="0.5"/>
+        <g class="layer" id="l6" onclick="selectLayer(6)"><rect x="30" y="260" width="200" height="30" rx="6" fill="#D3D1C7" stroke="#888780" stroke-width="0.5"/><text x="130" y="275" text-anchor="middle" dominant-baseline="central" style="font-size:12px;fill:#2C2C2A;font-family:system-ui,sans-serif;font-weight:500">Layer 6 — C3k2</text></g>
+        <line x1="130" y1="290" x2="130" y2="298" stroke="#ccc" stroke-width="0.5"/>
+        <g class="layer" id="l7" onclick="selectLayer(7)"><rect x="30" y="298" width="200" height="30" rx="6" fill="#D3D1C7" stroke="#888780" stroke-width="0.5"/><text x="130" y="313" text-anchor="middle" dominant-baseline="central" style="font-size:12px;fill:#2C2C2A;font-family:system-ui,sans-serif;font-weight:500">Layer 7 — Conv</text></g>
+        <line x1="130" y1="328" x2="130" y2="336" stroke="#ccc" stroke-width="0.5"/>
+        <g class="layer" id="l8" onclick="selectLayer(8)"><rect x="30" y="336" width="200" height="30" rx="6" fill="#D3D1C7" stroke="#888780" stroke-width="0.5"/><text x="130" y="351" text-anchor="middle" dominant-baseline="central" style="font-size:12px;fill:#2C2C2A;font-family:system-ui,sans-serif;font-weight:500">Layer 8 — C3k2</text></g>
+        <line x1="130" y1="366" x2="130" y2="374" stroke="#ccc" stroke-width="0.5"/>
+        <g class="layer" id="l9" onclick="selectLayer(9)"><rect x="20" y="374" width="220" height="36" rx="8" fill="#AFA9EC" stroke="#534AB7" stroke-width="1.5"/><text x="130" y="392" text-anchor="middle" dominant-baseline="central" style="font-size:11px;fill:#26215C;font-family:system-ui,sans-serif;font-weight:600">Layer 9 — C2PSA ★ YOUR TARGET</text></g>
+        <line x1="130" y1="410" x2="130" y2="418" stroke="#ccc" stroke-width="0.5"/>
+
+        <rect x="4" y="28" width="12" height="386" rx="4" fill="#F1EFE8" stroke="#D3D1C7" stroke-width="0.5"/>
+        <text x="10" y="221" text-anchor="middle" dominant-baseline="central" style="font-size:9px;fill:#5F5E5A;font-family:system-ui,sans-serif;writing-mode:tb">BACKBONE</text>
+
+        <g class="layer" id="l10" onclick="selectLayer(10)"><rect x="30" y="418" width="200" height="30" rx="6" fill="#85B7EB" stroke="#185FA5" stroke-width="0.5"/><text x="130" y="433" text-anchor="middle" dominant-baseline="central" style="font-size:12px;fill:#042C53;font-family:system-ui,sans-serif;font-weight:500">Layer 10 — SPPF</text></g>
+        <line x1="130" y1="448" x2="130" y2="456" stroke="#ccc" stroke-width="0.5"/>
+        <g class="layer" id="l11" onclick="selectLayer(11)"><rect x="30" y="456" width="200" height="30" rx="6" fill="#85B7EB" stroke="#185FA5" stroke-width="0.5"/><text x="130" y="471" text-anchor="middle" dominant-baseline="central" style="font-size:12px;fill:#042C53;font-family:system-ui,sans-serif;font-weight:500">Layers 11–18 — Neck (FPN)</text></g>
+
+        <rect x="4" y="414" width="12" height="76" rx="4" fill="#E6F1FB" stroke="#B5D4F4" stroke-width="0.5"/>
+        <text x="10" y="452" text-anchor="middle" dominant-baseline="central" style="font-size:9px;fill:#185FA5;font-family:system-ui,sans-serif;writing-mode:tb">NECK</text>
+
+        <line x1="130" y1="486" x2="130" y2="494" stroke="#ccc" stroke-width="0.5"/>
+        <g class="layer" id="l19" onclick="selectLayer(19)"><rect x="30" y="494" width="200" height="36" rx="6" fill="#5DCAA5" stroke="#0F6E56" stroke-width="0.5"/><text x="130" y="512" text-anchor="middle" dominant-baseline="central" style="font-size:12px;fill:#04342C;font-family:system-ui,sans-serif;font-weight:500">Layers 19–21 — Detect (Head)</text></g>
+
+        <rect x="4" y="490" width="12" height="44" rx="4" fill="#E1F5EE" stroke="#9FE1CB" stroke-width="0.5"/>
+        <text x="10" y="512" text-anchor="middle" dominant-baseline="central" style="font-size:9px;fill:#0F6E56;font-family:system-ui,sans-serif;writing-mode:tb">HEAD</text>
+
+        <line x1="130" y1="530" x2="130" y2="542" stroke="#ccc" stroke-width="0.5"/>
+        <text x="130" y="558" text-anchor="middle" style="font-size:11px;fill:#999;font-family:system-ui,sans-serif">Bounding boxes out</text>
+      </svg>
+    </div>
+
+    <div class="panel" id="panel">
+      <div class="panel-head">
+        <div class="panel-tag" id="ptag" style="color:#5F5E5A">BACKBONE — layers 0–9</div>
+        <div class="panel-title" id="ptitle">The backbone: extracting features from the image</div>
+      </div>
+      <div class="panel-body" id="pbody"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const sections = {
+  backbone: {
+    tag:'BACKBONE — layers 0–9', tagColor:'#5F5E5A',
+    title:'The backbone: extracting features from the image',
+    body:`<p>The backbone is the first part of YOLO11. Its job is simple: take a raw 640×640 pixel image and turn it into a compact, information-rich representation that the rest of the network can use to find objects.</p>
+<p>Think of it like this — when you look at a street scene, your eyes do not just see random pixels. They automatically pick out edges, shapes, textures, and objects. The backbone does exactly that, layer by layer, getting progressively more abstract.</p>
+<p>It has two types of layers alternating through the whole thing. <strong>Conv layers</strong> are standard convolutions — they scan the image with a filter and produce a feature map. <strong>C3k2 blocks</strong> are new in YOLO11 — they are an improved CSP block that uses two smaller convolutions instead of one large one, extracting richer features with fewer parameters.</p>
+<p>By layer 8, the spatial size has shrunk from 640×640 down to just 20×20, but the channels have grown to 1024 — meaning each 20×20 location carries a very rich description of what is at that part of the image.</p>
+<div class="analogy analogy-gray">Analogy: the backbone is a funnel. Wide at the top (640×640, lots of space, little meaning). Narrow at the bottom (20×20, tiny space, rich meaning). Spatial detail is traded for semantic understanding.</div>
+<div class="io-row"><span class="io-box io-in">In: [1, 3, 640, 640]</span><span class="io-box io-out">Out: [1, 1024, 20, 20]</span></div>`,
+    layers:[0,1,2,3,4,5,6,7,8,9]
+  },
+  neck: {
+    tag:'NECK — layers 10–18', tagColor:'#185FA5',
+    title:'The neck: combining features at multiple scales',
+    body:`<p>After the backbone, YOLO has a very detailed understanding of the image at a small scale (20×20). But there is a problem: pedestrians far away are tiny in the image, and pedestrians close up are large. A single scale cannot handle both well.</p>
+<p>The neck solves this by taking features from different depths of the backbone — at 80×80 (early layers), 40×40 (mid layers), and 20×20 (end of backbone) — and combining them together. This structure is called an FPN (Feature Pyramid Network).</p>
+<p>It does this through upsampling (making a small feature map bigger) and concatenation (gluing two feature maps together). The result is three output feature maps at three different scales that are all aware of both fine detail and high-level semantics simultaneously.</p>
+<p>The SPPF layer at layer 10 bridges backbone and neck — it applies max pooling at three different window sizes and concatenates the results, giving the network a wider field of view without expensive computation.</p>
+<div class="analogy analogy-blue">Analogy: imagine three security camera feeds of the same street — one zoomed out wide (sees the whole block), one medium (sees a car), one zoomed in tight (sees a face). The neck combines all three feeds into one rich view. That is how YOLO detects both large buses and small cyclists simultaneously.</div>
+<div class="io-row"><span class="io-box io-in">In: feature maps at 20×20, 40×40, 80×80</span><span class="io-box io-out">Out: three refined feature maps at same scales</span></div>`,
+    layers:[10,11]
+  },
+  c2psa: {
+    tag:'C2PSA — layer 9 — YOUR HARDWARE TARGET', tagColor:'#534AB7',
+    title:'C2PSA: the attention block you are building in hardware',
+    body:`<p>C2PSA stands for Cross Stage Partial with Spatial Attention. It sits at the very end of the backbone (layer 9) and is what makes YOLO11 a hybrid CNN-Transformer model. This is the layer you will implement in Vitis HLS on the FPGA.</p>
+<p>Every Conv and C3k2 layer processes only a small local region at a time — a 3×3 or 5×5 window. This is efficient but means a layer cannot see relationships between distant parts of the image. C2PSA fixes this.</p>
+<p>Here is what it does in four steps. First it splits the incoming feature map into two halves. One half goes straight through unchanged. The other half goes through the attention mechanism. The attention mechanism computes three vectors for every location — Query (Q), Key (K), and Value (V). Every location then scores itself against every other location using Q and K. High score means those two places are related. Finally it uses those scores to weight the V vectors, producing a feature map where each location now knows about distant relevant locations. The two halves are concatenated back together.</p>
+<p>The hard part in hardware is the Softmax function inside the attention scoring step — it requires computing e^x which is expensive in fixed-point hardware. Your contribution is replacing it with a lookup table approximation.</p>
+<div class="analogy analogy-purple">Analogy: every Conv layer is like reading one word at a time. C2PSA is like reading the whole sentence at once — "bank" near "river" means something different than "bank" near "money." Every pixel looks at every other pixel to understand context.</div>
+<div class="io-row"><span class="io-box io-in">In: [1, 1024, 20, 20] — 249,728 params</span><span class="io-box io-out">Out: [1, 1024, 20, 20]</span></div>
+<div class="your-part">Your Capstone contribution: replace the standard floating-point Softmax inside C2PSA with a custom 256-entry fixed-point lookup table implemented in HLS. This eliminates the ARM CPU fallback and makes C2PSA run on the FPGA fabric alongside the DPU.</div>`,
+    layers:[9]
+  },
+  head: {
+    tag:'HEAD — layers 19–21', tagColor:'#0F6E56',
+    title:'The head: converting features into bounding boxes',
+    body:`<p>The head is the final part of YOLO11. It takes the three feature maps from the neck (at 80×80, 40×40, and 20×20 scales) and converts them into the bounding box predictions you see drawn on the image.</p>
+<p>For each cell in each feature map, the Detect layer predicts: the x and y coordinates of the box centre, the width and height of the box, and a class probability for each class (80 for COCO, or 2 for your pedestrian/cyclist dataset). For a 640×640 image this means predictions at 8400 different locations simultaneously.</p>
+<p>YOLO11 uses an anchor-free detection head — it does not use pre-defined box templates like older YOLO versions. It predicts box dimensions directly, which is simpler and more accurate for unusual object shapes.</p>
+<p>The 80×80 scale detects small objects (cyclists far away). The 40×40 scale detects medium objects. The 20×20 scale detects large objects (buses, trucks). This is why YOLO can handle both a tiny cyclist and a large bus in the same image.</p>
+<div class="analogy analogy-teal">Analogy: after all the feature extraction, the head is the person looking at the features and saying "OK, at this location, I am 94% confident there is a pedestrian, and the box should be at these exact coordinates." It is the decision-making layer.</div>
+<div class="io-row"><span class="io-box io-in">In: 3 feature maps from neck</span><span class="io-box io-out">Out: boxes, class scores, confidence</span></div>`,
+    layers:[19]
+  }
+};
+
+const layerMap = {0:'backbone',1:'backbone',2:'backbone',3:'backbone',4:'backbone',5:'backbone',6:'backbone',7:'backbone',8:'backbone',9:'c2psa',10:'neck',11:'neck',19:'head'};
+
+function selectSection(key) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  const order = ['backbone','neck','c2psa','head'];
+  document.querySelectorAll('.tab')[order.indexOf(key)].classList.add('on');
+  const s = sections[key];
+  document.getElementById('ptag').textContent = s.tag;
+  document.getElementById('ptag').style.color = s.tagColor;
+  document.getElementById('ptitle').textContent = s.title;
+  document.getElementById('pbody').innerHTML = s.body;
+  document.querySelectorAll('.layer').forEach(l => l.classList.remove('active'));
+  s.layers.forEach(i => { const el = document.getElementById('l'+i); if(el) el.style.opacity='1'; });
+}
+
+function selectLayer(i) { const s = layerMap[i]; if(s) selectSection(s); }
+
+selectSection('backbone');
+</script>
+</body>
+</html>
